@@ -1,0 +1,6 @@
+const API = "";
+
+function showSection(section) {
+  const content = document.getElementById("content");
+  content.innerHTML = `<h2>${section.toUpperCase()}</h2><p>Feature interface coming soon...</p>`;
+}

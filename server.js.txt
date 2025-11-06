@@ -1,0 +1,182 @@
+// Crested Secondary School Management System backend
+// Developed by Kasirye Micheal
+
+const express = require("express");
+const bodyParser = require("body-parser");
+const cors = require("cors");
+const path = require("path");
+const fs = require("fs");
+const Database = require("better-sqlite3");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(cors());
+app.use(bodyParser.json());
+app.use(express.static(path.join(__dirname, "public")));
+
+// Ensure data folder and database exist
+const dataDir = path.join(__dirname, "data");
+if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir);
+const dbPath = path.join(dataDir, "crestedsys.db");
+const db = new Database(dbPath);
+
+// Create tables if they don't exist
+db.exec(`
+CREATE TABLE IF NOT EXISTS students (
+  reg TEXT PRIMARY KEY,
+  name TEXT,
+  class TEXT,
+  stream TEXT,
+  gender TEXT,
+  phone TEXT
+);
+CREATE TABLE IF NOT EXISTS teachers (
+  id TEXT PRIMARY KEY,
+  name TEXT,
+  subjects TEXT
+);
+CREATE TABLE IF NOT EXISTS attendance (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  date TEXT,
+  class TEXT,
+  stream TEXT,
+  records TEXT
+);
+CREATE TABLE IF NOT EXISTS exams (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT,
+  class TEXT,
+  subject TEXT,
+  marks TEXT
+);
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  reg TEXT,
+  amount REAL,
+  term TEXT,
+  date TEXT
+);
+`);
+
+// Helper function
+function runQuery(sql, params = []) {
+  const stmt = db.prepare(sql);
+  return stmt.all(...params);
+}
+
+// ---------- Students ----------
+app.get("/api/students", (req, res) => {
+  res.json(runQuery("SELECT * FROM students"));
+});
+
+app.post("/api/students", (req, res) => {
+  const { reg, name, class: cls, stream, gender, phone } = req.body;
+  try {
+    db.prepare(
+      "INSERT INTO students (reg, name, class, stream, gender, phone) VALUES (?, ?, ?, ?, ?, ?)"
+    ).run(reg, name, cls, stream, gender, phone);
+    res.json({ status: "ok" });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+app.put("/api/students/:reg", (req, res) => {
+  const { reg } = req.params;
+  const { name, class: cls, stream, gender, phone } = req.body;
+  db.prepare(
+    "UPDATE students SET name=?, class=?, stream=?, gender=?, phone=? WHERE reg=?"
+  ).run(name, cls, stream, gender, phone, reg);
+  res.json({ status: "updated" });
+});
+
+app.delete("/api/students/:reg", (req, res) => {
+  db.prepare("DELETE FROM students WHERE reg=?").run(req.params.reg);
+  res.json({ status: "deleted" });
+});
+
+// ---------- Teachers ----------
+app.get("/api/teachers", (req, res) => {
+  res.json(runQuery("SELECT * FROM teachers"));
+});
+
+app.post("/api/teachers", (req, res) => {
+  const { id, name, subjects } = req.body;
+  try {
+    db.prepare("INSERT INTO teachers (id, name, subjects) VALUES (?, ?, ?)").run(
+      id,
+      name,
+      JSON.stringify(subjects || [])
+    );
+    res.json({ status: "ok" });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+app.delete("/api/teachers/:id", (req, res) => {
+  db.prepare("DELETE FROM teachers WHERE id=?").run(req.params.id);
+  res.json({ status: "deleted" });
+});
+
+// ---------- Attendance ----------
+app.get("/api/attendance", (req, res) => {
+  res.json(runQuery("SELECT * FROM attendance"));
+});
+
+app.post("/api/attendance", (req, res) => {
+  const { date, class: cls, stream, records } = req.body;
+  db.prepare(
+    "INSERT INTO attendance (date, class, stream, records) VALUES (?, ?, ?, ?)"
+  ).run(date, cls, stream, JSON.stringify(records || []));
+  res.json({ status: "ok" });
+});
+
+// ---------- Exams ----------
+app.get("/api/exams", (req, res) => {
+  res.json(runQuery("SELECT * FROM exams"));
+});
+
+app.post("/api/exams", (req, res) => {
+  const { name, class: cls, subject, marks } = req.body;
+  db.prepare(
+    "INSERT INTO exams (name, class, subject, marks) VALUES (?, ?, ?, ?)"
+  ).run(name, cls, subject, JSON.stringify(marks || []));
+  res.json({ status: "ok" });
+});
+
+app.put("/api/exams/:id", (req, res) => {
+  const { id } = req.params;
+  const { name, class: cls, subject, marks } = req.body;
+  db.prepare(
+    "UPDATE exams SET name=?, class=?, subject=?, marks=? WHERE id=?"
+  ).run(name, cls, subject, JSON.stringify(marks || []), id);
+  res.json({ status: "updated" });
+});
+
+// ---------- Payments ----------
+app.get("/api/payments", (req, res) => {
+  res.json(runQuery("SELECT * FROM payments"));
+});
+
+app.post("/api/payments", (req, res) => {
+  const { reg, amount, term } = req.body;
+  db.prepare(
+    "INSERT INTO payments (reg, amount, term, date) VALUES (?, ?, ?, datetime('now'))"
+  ).run(reg, amount, term);
+  res.json({ status: "ok" });
+});
+
+// ---------- Backup ----------
+app.get("/api/backup", (req, res) => {
+  res.download(dbPath, "crestedsys.db");
+});
+
+// Serve frontend
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crested Secondary School Management System</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <h1>Crested Secondary School Management System</h1>
+  <p>Developed by Kasirye Micheal</p>
+
+  <div class="menu">
+    <button onclick="showSection('students')">Students</button>
+    <button onclick="showSection('teachers')">Teachers</button>
+    <button onclick="showSection('attendance')">Attendance</button>
+    <button onclick="showSection('exams')">Exams</button>
+    <button onclick="showSection('fees')">Fees</button>
+  </div>
+
+  <div id="content"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
